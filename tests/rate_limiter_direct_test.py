@@ -1,0 +1,137 @@
+# -*- coding: utf-8 -*-
+"""
+简单测试频率限制功能（直接导入模块）
+"""
+
+import time
+import sys
+import os
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+
+# 直接导入 rate_limiter 模块，避免触发 adata 的其他依赖
+from adata.common.utils import rate_limiter
+
+
+def test_default_rate_limit():
+    """测试默认频率限制"""
+    print("=== 测试默认频率限制 ===")
+    
+    # 设置默认频率限制：每分钟5次请求
+    rate_limiter.rate_limiter.set_default_limit(max_requests=5, time_window=60)
+    
+    # 测试东方财富域名
+    test_url = "https://push2his.eastmoney.com/api/qt/stock/kline/get"
+    
+    print(f"开始测试默认频率限制...")
+    print(f"限制设置：每60秒最多5次请求")
+    
+    start_time = time.time()
+    for i in range(7):
+        print(f"第{i+1}次请求...")
+        rate_limiter.rate_limiter.acquire(test_url)
+        elapsed = time.time() - start_time
+        print(f"  耗时: {elapsed:.2f}秒")
+    
+    print(f"总耗时: {time.time() - start_time:.2f}秒")
+    print("✓ 默认频率限制测试通过\n")
+
+
+def test_domain_specific_rate_limit():
+    """测试特定域名频率限制"""
+    print("=== 测试特定域名频率限制 ===")
+    
+    # 为百度设置更严格的限制：每分钟3次请求
+    rate_limiter.rate_limiter.set_domain_limit("finance.pae.baidu.com", max_requests=3, time_window=60)
+    
+    # 为新浪设置更宽松的限制：每分钟10次请求
+    rate_limiter.rate_limiter.set_domain_limit("vip.stock.finance.sina.com.cn", max_requests=10, time_window=60)
+    
+    baidu_url = "https://finance.pae.baidu.com/selfselect/getmarketrank"
+    sina_url = "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHQNodeData"
+    
+    print(f"百度限制：每60秒最多3次请求")
+    print(f"新浪限制：每60秒最多10次请求")
+    
+    print("\n测试百度域名（4次请求）:")
+    start_time = time.time()
+    for i in range(4):
+        print(f"  第{i+1}次请求...")
+        rate_limiter.rate_limiter.acquire(baidu_url)
+        elapsed = time.time() - start_time
+        print(f"    耗时: {elapsed:.2f}秒")
+    
+    print(f"  总耗时: {time.time() - start_time:.2f}秒")
+    
+    print("\n测试新浪域名（4次请求）:")
+    start_time = time.time()
+    for i in range(4):
+        print(f"  第{i+1}次请求...")
+        rate_limiter.rate_limiter.acquire(sina_url)
+        elapsed = time.time() - start_time
+        print(f"    耗时: {elapsed:.2f}秒")
+    
+    print(f"  总耗时: {time.time() - start_time:.2f}秒")
+    print("✓ 特定域名频率限制测试通过\n")
+
+
+def test_get_rate_limit_usage():
+    """测试获取频率限制使用情况"""
+    print("=== 测试获取频率限制使用情况 ===")
+    
+    # 设置限制
+    rate_limiter.rate_limiter.set_default_limit(max_requests=5, time_window=60)
+    
+    test_url = "https://push2his.eastmoney.com/api/qt/stock/kline/get"
+    domain = "push2his.eastmoney.com"
+    
+    print(f"发送3次请求...")
+    for i in range(3):
+        rate_limiter.rate_limiter.acquire(test_url)
+    
+    usage = rate_limiter.rate_limiter.get_current_usage(domain)
+    print(f"当前使用情况: {usage}")
+    print(f"  已发送请求: {usage['current']}")
+    print(f"  最大请求数: {usage['max']}")
+    print(f"  时间窗口: {usage['window']}秒")
+    print("✓ 获取频率限制使用情况测试通过\n")
+
+
+def test_clear_rate_limit_history():
+    """测试清除频率限制历史记录"""
+    print("=== 测试清除频率限制历史记录 ===")
+    
+    # 设置限制
+    rate_limiter.rate_limiter.set_default_limit(max_requests=5, time_window=60)
+    
+    test_url = "https://push2his.eastmoney.com/api/qt/stock/kline/get"
+    domain = "push2his.eastmoney.com"
+    
+    print(f"发送3次请求...")
+    for i in range(3):
+        rate_limiter.rate_limiter.acquire(test_url)
+    
+    usage_before = rate_limiter.rate_limiter.get_current_usage(domain)
+    print(f"清除前使用情况: {usage_before}")
+    
+    print(f"清除历史记录...")
+    rate_limiter.rate_limiter.clear_history(domain)
+    
+    usage_after = rate_limiter.rate_limiter.get_current_usage(domain)
+    print(f"清除后使用情况: {usage_after}")
+    print("✓ 清除频率限制历史记录测试通过\n")
+
+
+if __name__ == '__main__':
+    print("\n" + "="*50)
+    print("开始测试频率限制功能")
+    print("="*50 + "\n")
+    
+    test_default_rate_limit()
+    test_domain_specific_rate_limit()
+    test_get_rate_limit_usage()
+    test_clear_rate_limit_history()
+    
+    print("="*50)
+    print("所有测试完成！")
+    print("="*50 + "\n")

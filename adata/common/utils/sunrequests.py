@@ -13,6 +13,8 @@ import time
 
 import requests
 
+from .rate_limiter import rate_limiter
+
 
 class SunProxy(object):
     _data = {}
@@ -58,6 +60,9 @@ class SunRequests(object):
         :param kwargs: 其它 requests 参数，用法相同
         :return: res
         """
+        # 0. 频率限制
+        if url:
+            rate_limiter.acquire(url)
         # 1. 获取设置代理
         proxies = self.__get_proxies(proxies)
         # 2. 请求数据结果
